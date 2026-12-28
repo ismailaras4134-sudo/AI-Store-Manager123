@@ -4,49 +4,140 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Store Manager</title>
+<title>AI Store Manager 123</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101827;color:white;font-family:Arial}
-header{padding:24px;background:#17243a}
-h1{margin:0;color:#55d6a0;font-size:24px}
-main{padding:16px}
-.card{background:#202e43;padding:20px;margin:12px 0;border-radius:14px}
-h2{font-size:17px;margin-top:0}
-.value{font-size:25px;font-weight:bold;color:#55d6a0}
-button{background:#55d6a0;border:0;padding:13px;border-radius:9px;font-weight:bold;width:100%}
-small{color:#aab8c9}
+body{margin:0;background:#0b1220;color:#f1f5f9;font-family:Arial,sans-serif;padding:18px}
+header{padding:18px 0;border-bottom:1px solid #263449}
+h1{font-size:24px;margin:0 0 8px}
+.muted{color:#94a3b8;font-size:13px}
+.card{background:#172235;border:1px solid #29384e;border-radius:13px;padding:16px;margin:16px 0}
+.stats{display:flex;gap:12px;flex-wrap:wrap}
+.stat{flex:1;min-width:130px}
+.number{font-size:28px;font-weight:bold;margin-top:8px}
+button{background:#2563eb;color:white;border:0;border-radius:8px;padding:11px 15px;font-weight:bold;margin:5px 4px 5px 0}
+button:disabled{opacity:.4}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:620px}
+th,td{text-align:left;padding:12px 9px;border-bottom:1px solid #29384e;font-size:13px}
+th{color:#93c5fd}
+.status{color:#86efac}
+.error{color:#fca5a5}
 </style>
 </head>
 <body>
 <header>
-<h1>AI STORE MANAGER</h1>
-<small>Akıllı E-Ticaret Yönetim Merkezi</small>
+<h1>AI Store Manager 123</h1>
+<div class="muted">Akıllı E-Ticaret Yönetim Merkezi</div>
+<p class="status" id="status">Sunucu kontrol ediliyor...</p>
 </header>
-<main>
-<div class="card">
-<h2>Sunucu Durumu</h2>
-<div class="value">● ONLINE</div>
+
+<div class="stats">
+<div class="card stat">
+<div class="muted">Trendyol ürün sayısı</div>
+<div class="number" id="total">--</div>
 </div>
-<div class="card">
-<h2>Pazaryerleri</h2>
-<p>Trendyol — Bağlantı bekliyor</p>
-<p>Hepsiburada — Bağlantı bekliyor</p>
-<p>N11 — Bağlantı bekliyor</p>
-<p>Pazarama — Bağlantı bekliyor</p>
-<p>ÇiçekSepeti — Bağlantı bekliyor</p>
-<p>Amazon Türkiye — Bağlantı bekliyor</p>
+<div class="card stat">
+<div class="muted">Bağlantı</div>
+<div class="number" id="connection">--</div>
 </div>
-<div class="card">
-<h2>Ürün Yönetimi</h2>
-<p>Ürün sayısı: Henüz bağlanmadı</p>
-<button onclick="alert('Ürün bağlantısı sonraki aşamada hazırlanacak.')">Ürünleri Yönet</button>
 </div>
+
 <div class="card">
-<h2>Yapay Zekâ Asistanı</h2>
-<p>Akıllı satış ve reklam yönetimi</p>
-<button onclick="alert('Yapay zekâ modülü sonraki aşamada hazırlanacak.')">Asistanı Aç</button>
+<h2>Trendyol Ürünleri</h2>
+<p class="muted">Ürünler mağazandan salt okunur olarak alınır.</p>
+<button onclick="loadProducts(0)">Ürünleri getir</button>
+<div id="message" class="muted">Ürünleri yüklemek için düğmeye bas.</div>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Ürün adı</th>
+<th>Barkod</th>
+<th>Fiyat</th>
+<th>Stok</th>
+</tr>
+</thead>
+<tbody id="products"></tbody>
+</table>
 </div>
-</main>
+<div style="margin-top:14px">
+<button id="prev" onclick="loadProducts(currentPage-1)" disabled>Önceki</button>
+<span id="pageInfo" class="muted">Sayfa 1</span>
+<button id="next" onclick="loadProducts(currentPage+1)" disabled>Sonraki</button>
+</div>
+</div>
+
+<script>
+let currentPage = 0;
+let totalPages = 1;
+
+async function checkStatus(){
+  try{
+    const r = await fetch("/api/status");
+    const d = await r.json();
+    document.getElementById("status").textContent =
+      d.status === "online" ? "● Sunucu online" : "Sunucu kontrol edilemedi";
+    document.getElementById("connection").textContent =
+      d.trendyolConfigured ? "Hazır" : "Eksik ayar";
+  }catch(e){
+    document.getElementById("status").textContent = "Sunucuya ulaşılamadı";
+  }
+}
+
+function safe(value){
+  return String(value ?? "-").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+async function loadProducts(page){
+  const message = document.getElementById("message");
+  message.textContent = "Trendyol ürünleri yükleniyor...";
+  document.getElementById("products").innerHTML = "";
+
+  try{
+    const r = await fetch("/api/trendyol/products?page=" + page + "&size=20");
+    const d = await r.json();
+
+    if(!r.ok){
+      throw new Error(d.error || "Ürünler alınamadı. HTTP " + r.status);
+    }
+
+    const items = Array.isArray(d.products) ? d.products : [];
+    currentPage = d.page ?? page;
+    totalPages = d.totalPages ?? 1;
+
+    document.getElementById("total").textContent =
+      d.totalElements ?? "--";
+
+    document.getElementById("products").innerHTML = items.map(p => `
+      <tr>
+        <td>${safe(p.productName || p.title || p.name)}</td>
+        <td>${safe(p.barcode)}</td>
+        <td>${safe(p.salePrice ?? p.listPrice ?? "-")}</td>
+        <td>${safe(p.quantity ?? p.stock ?? "-")}</td>
+      </tr>
+    `).join("");
+
+    message.textContent = items.length
+      ? items.length + " ürün gösteriliyor."
+      : "Bu sayfada ürün bulunamadı.";
+
+    document.getElementById("pageInfo").textContent =
+      "Sayfa " + (currentPage + 1) + " / " + totalPages;
+
+    document.getElementById("prev").disabled = currentPage <= 0;
+    document.getElementById("next").disabled =
+      currentPage + 1 >= totalPages;
+
+  }catch(e){
+    message.textContent = "Hata: " + e.message;
+    message.className = "error";
+  }
+}
+
+checkStatus();
+</script>
 </body>
 </html>
