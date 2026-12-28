@@ -115,8 +115,8 @@ async function loadProducts(page){
       <tr>
         <td>${safe(p.productName || p.title || p.name)}</td>
         <td>${safe(p.barcode)}</td>
-        <td>${safe(p.salePrice ?? p.listPrice ?? "-")}</td>
-        <td>${safe(p.quantity ?? p.stock ?? "-")}</td>
+        <td>${safe(p.price?.salePrice ?? p.salePrice ?? "-")}</td>
+        <td>${safe(p.stock?.quantity ?? p.quantity ?? "-")}</td>
       </tr>
     `).join("");
 
