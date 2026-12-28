@@ -1,10 +1,17 @@
 
 const express = require("express");
+const path = require("path");
+
 const app = express();
+const PORT = process.env.PORT || 10000;
 
 app.use(express.json());
 
 app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "dashboard.html"));
+});
+
+app.get("/api/status", (req, res) => {
   res.json({
     application: "AI Store Manager 123",
     status: "online",
@@ -13,15 +20,6 @@ app.get("/", (req, res) => {
   });
 });
 
-app.get("/api/trendyol/status", (req, res) => {
-  res.json({
-    connected: false,
-    message: "Trendyol API credentials are not configured yet."
-  });
-});
-
-const PORT = process.env.PORT || 3000;
-
-app.listen(PORT, () => {
-  console.log(`AI Store Manager running on port ${PORT}`);
+app.listen(PORT, "0.0.0.0", () => {
+  console.log("AI Store Manager çalışıyor: " + PORT);
 });
